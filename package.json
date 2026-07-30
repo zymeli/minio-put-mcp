@@ -1,0 +1,51 @@
+{
+  "name": "minio-put-mcp",
+  "version": "1.0.0",
+  "description": "MinIO PUT MCP服务器 - 只上传、不查询、不删除，按 did/sid/fid 三级路径自动归档",
+  "type": "module",
+  "main": "build/index.js",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "minio-put-mcp": "build/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node build/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "minio",
+    "put-only",
+    "storage",
+    "object-storage",
+    "file-archive",
+    "model-context-protocol",
+    "s3-compatible"
+  ],
+  "author": "zymeli <710055@qq.com>",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "minio": "^8.0.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zymeli/minio-put-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zymeli/minio-put-mcp/issues"
+  },
+  "homepage": "https://github.com/zymeli/minio-put-mcp#readme"
+}
