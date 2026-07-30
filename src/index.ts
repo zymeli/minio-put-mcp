@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import {
-  CallToolRequestSchema,
-  ErrorCode,
-  ListToolsRequestSchema,
-  McpError,
-} from '@modelcontextprotocol/sdk/types.js';
 import { randomUUID, createHash } from 'node:crypto';
 import * as os from 'node:os';
 import { z } from 'zod';
@@ -71,7 +65,7 @@ function parseArgs(): CliArgs {
 // ============================================================
 function printHelp(): void {
   const help = `
-MinIO PUT MCP 服务器  v1.0.0
+MinIO PUT MCP 服务器  v1.0.1
 ============================
 PUT-only 的 MinIO MCP 服务器 — 只上传、不查询、不删除。
 
@@ -204,7 +198,7 @@ function resolveFid(cliFid?: string): string {
 // MCP 服务器
 // ============================================================
 class MinIOPutMCPServer {
-  private server: Server;
+  private server: McpServer;
   private putClient: MinIOPutClient;
   private did: string;
   private sid: string;
@@ -213,8 +207,8 @@ class MinIOPutMCPServer {
   private autoConnectConfig: Partial<CliArgs>;
 
   constructor() {
-    this.server = new Server(
-      { name: 'minio-put-mcp', version: '1.0.0' },
+    this.server = new McpServer(
+      { name: 'minio-put-mcp', version: '1.0.1' },
       { capabilities: { tools: {} } }
     );
 
@@ -245,136 +239,26 @@ class MinIOPutMCPServer {
   //  注册工具
   // ========================================================
   private setupToolHandlers(): void {
-    this.server.setRequestHandler(ListToolsRequestSchema, async () => ({
-      tools: [
-        {
-          name: 'put_file',
-          description:
-            '上传单个本地文件到 MinIO。自动构建目标路径为 did/sid/fid，并上传元数据 JSON。返回元数据 JSON 对象 (含 did/sid/fid/originalInput/putResult/timestamp)。',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              bucketName: {
-                type: 'string',
-                description: '目标存储桶名称',
-              },
-              filePath: {
-                type: 'string',
-                description: '本地文件路径',
-              },
-              metadata: {
-                type: 'object',
-                additionalProperties: { type: 'string' },
-                description: '文件元数据（可选）',
-              },
-            },
-            required: ['bucketName', 'filePath'],
-          },
-        },
-        {
-          name: 'put_files',
-          description:
-            '批量上传多个本地文件。共享同一 did/sid，每个文件独立生成 fid。返回元数据 JSON 对象数组。',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              bucketName: {
-                type: 'string',
-                description: '目标存储桶名称',
-              },
-              files: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    filePath: {
-                      type: 'string',
-                      description: '本地文件路径',
-                    },
-                    metadata: {
-                      type: 'object',
-                      additionalProperties: { type: 'string' },
-                      description: '文件元数据（可选）',
-                    },
-                  },
-                  required: ['filePath'],
-                },
-                description: '文件列表',
-              },
-            },
-            required: ['bucketName', 'files'],
-          },
-        },
-        {
-          name: 'put_stream',
-          description:
-            '从 URL 源流式上传数据到 MinIO。数据不落盘，适合大文件。返回元数据 JSON 对象。',
-          inputSchema: {
-            type: 'object',
-            properties: {
-              bucketName: {
-                type: 'string',
-                description: '目标存储桶名称',
-              },
-              sourceUrl: {
-                type: 'string',
-                description: '数据源 URL',
-              },
-              contentType: {
-                type: 'string',
-                description:
-                  '内容类型（可选，如 audio/mpeg），默认自动从 HTTP 响应头推导',
-              },
-              metadata: {
-                type: 'object',
-                additionalProperties: { type: 'string' },
-                description: '文件元数据（可选）',
-              },
-            },
-            required: ['bucketName', 'sourceUrl'],
-          },
-        },
-      ],
-    }));
+    this.server.registerTool('put_file', {
+      description: '上传单个本地文件到 MinIO。自动构建目标路径为 did/sid/fid，并上传元数据 JSON。返回元数据 JSON 对象 (含 did/sid/fid/originalInput/putResult/timestamp)。',
+      inputSchema: PutFileInputSchema,
+    }, async (args) => {
+      return await this.handlePutFile(args as unknown as Record<string, unknown>);
+    });
 
-    // ========================================================
-    //  调用路由
-    // ========================================================
-    this.server.setRequestHandler(
-      CallToolRequestSchema,
-      async (request) => {
-        const { name, arguments: args } = request.params;
+    this.server.registerTool('put_files', {
+      description: '批量上传多个本地文件。共享同一 did/sid，每个文件独立生成 fid。返回元数据 JSON 对象数组。',
+      inputSchema: PutFilesInputSchema,
+    }, async (args) => {
+      return await this.handlePutFiles(args as unknown as Record<string, unknown>);
+    });
 
-        try {
-          switch (name) {
-            case 'put_file':
-              return await this.handlePutFile(
-                args as Record<string, unknown>
-              );
-            case 'put_files':
-              return await this.handlePutFiles(
-                args as Record<string, unknown>
-              );
-            case 'put_stream':
-              return await this.handlePutStream(
-                args as Record<string, unknown>
-              );
-            default:
-              throw new McpError(
-                ErrorCode.MethodNotFound,
-                `未知工具: ${name}`
-              );
-          }
-        } catch (error) {
-          const msg =
-            error instanceof Error ? error.message : String(error);
-          throw new McpError(
-            ErrorCode.InternalError,
-            `执行工具 ${name} 时出错: ${msg}`
-          );
-        }
-      }
-    );
+    this.server.registerTool('put_stream', {
+      description: '从 URL 源流式上传数据到 MinIO。数据不落盘，适合大文件。返回元数据 JSON 对象。',
+      inputSchema: PutStreamInputSchema,
+    }, async (args) => {
+      return await this.handlePutStream(args as unknown as Record<string, unknown>);
+    });
   }
 
   // ========================================================
