@@ -2,6 +2,7 @@ import * as Minio from 'minio';
 import { MinIOConfig, PutResult } from './types.js';
 import * as fs from 'node:fs';
 import { Readable } from 'node:stream';
+import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 /**
  * MinIO 纯 PUT 客户端
@@ -110,7 +111,7 @@ export class MinIOPutClient {
     effectiveMeta['Content-Type'] = effectiveContentType;
 
     // Web ReadableStream → Node.js Readable
-    const nodeStream = Readable.fromWeb(response.body! as import('stream/web').ReadableStream);
+    const nodeStream = Readable.fromWeb(response.body! as unknown as WebReadableStream);
 
     const info = await this.client!.putObject(
       bucketName,
