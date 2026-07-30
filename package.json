@@ -48,7 +48,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/zymeli/minio-put-mcp.git"
+    "url": "git+https://github.com/zymeli/minio-put-mcp.git"
   },
   "bugs": {
     "url": "https://github.com/zymeli/minio-put-mcp/issues"
