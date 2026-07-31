@@ -65,7 +65,7 @@ function parseArgs(): CliArgs {
 // ============================================================
 function printHelp(): void {
   const help = `
-MinIO PUT MCP 服务器  v1.0.1
+MinIO PUT MCP 服务器  v1.0.2
 ============================
 PUT-only 的 MinIO MCP 服务器 — 只上传、不查询、不删除。
 
@@ -208,7 +208,7 @@ class MinIOPutMCPServer {
 
   constructor() {
     this.server = new McpServer(
-      { name: 'minio-put-mcp', version: '1.0.1' },
+      { name: 'minio-put-mcp', version: '1.0.2' },
       { capabilities: { tools: {} } }
     );
 

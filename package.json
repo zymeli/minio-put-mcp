@@ -1,6 +1,6 @@
 {
   "name": "minio-put-mcp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "MinIO PUT MCP服务器 - 只上传、不查询、不删除，按 did/sid/fid 三级路径自动归档",
   "type": "module",
   "main": "build/index.js",
