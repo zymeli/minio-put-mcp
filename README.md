@@ -60,8 +60,31 @@ node build/index.js --help
 
 ## 安装
 
+### 方式一：npm 全局安装（推荐）
+
+包已发布到 npm，可直接全局安装，无需克隆仓库：
+
 ```bash
-# 克隆项目后安装依赖
+npm install -g minio-put-mcp
+```
+
+安装后可直接用 `minio-put-mcp` 命令启动：
+
+```bash
+minio-put-mcp --endpoint=192.168.1.100 --port=9000 --access-key=YOUR_ACCESS_KEY --secret-key=YOUR_SECRET_KEY
+```
+
+### 方式二：npx 免安装运行
+
+无需安装，`npx` 会自动从 npm 拉取并运行（`-y` 跳过确认）：
+
+```bash
+npx -y minio-put-mcp --endpoint=192.168.1.100 --port=9000 --access-key=YOUR_ACCESS_KEY --secret-key=YOUR_SECRET_KEY
+```
+
+### 方式三：源码编译
+
+```bash
 git clone https://github.com/zymeli/minio-put-mcp.git
 cd minio-put-mcp
 npm install
@@ -69,6 +92,59 @@ npm install
 # 编译
 npm run build
 ```
+
+---
+
+## 在 AI Agent 中配置（mcp.json）
+
+支持 `node.exe` 与 `npx` 两种驱动方式，任选其一即可。
+
+### 方式一：npx 驱动（推荐，免安装）
+
+npx 会自动从 npm 拉取最新版本包，无需手动安装：
+
+```json
+{
+  "mcpServers": {
+    "minio-put-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "minio-put-mcp",
+        "--endpoint=192.168.1.100",
+        "--port=9000",
+        "--access-key=YOUR_ACCESS_KEY",
+        "--secret-key=YOUR_SECRET_KEY"
+      ]
+    }
+  }
+}
+```
+
+> **Windows 提示**：部分 AI Agent（如 Claude Desktop）需要将 `command` 写为 `npx.cmd` 才能正确识别。
+
+### 方式二：node.exe 直接驱动（本地已安装包）
+
+需先在本地安装包或克隆源码编译，再指向 `build/index.js`：
+
+```json
+{
+  "mcpServers": {
+    "minio-put-mcp": {
+      "command": "node",
+      "args": [
+        "D:/path/to/minio-put-mcp/build/index.js",
+        "--endpoint=192.168.1.100",
+        "--port=9000",
+        "--access-key=YOUR_ACCESS_KEY",
+        "--secret-key=YOUR_SECRET_KEY"
+      ]
+    }
+  }
+}
+```
+
+> **安全提示**：密钥会明文出现在 mcp.json 中，请确保该文件仅本人可读写，或改用环境变量传递。
 
 ## 启动参数
 
